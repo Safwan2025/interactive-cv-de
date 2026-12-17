@@ -1,8 +1,9 @@
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {cases,toolCatalog} from '../lib/catalog.mjs';
 import {retrieve,evaluate,corpus} from '../lib/retrieval.mjs';
-import {policy,validatePlan,analyze,callGateway,MODEL} from '../lib/engine.mjs';
+import {policy,validatePlan,analyze,callGateway,callLocal,LOCAL_MODEL,MODEL} from '../lib/engine.mjs';
 const request={caseId:'crashloop',classification:'public',mode:'live',language:'de'};
 test('Kubernetes source snapshot has pinned revision and valid attribution',()=>{
  assert.equal(corpus.revision.length,40);assert.equal(corpus.documents.length,6);assert.ok(corpus.chunks.length>200);assert.equal(corpus.license,'CC BY 4.0');
@@ -47,4 +48,24 @@ test('model outage leaves genuine retrieved evidence, does not simulate model ou
 });
 test('retrieval-only path never invokes provider',async()=>{
  const r=await analyze({...request,mode:'retrieve'},{gateway:()=>{throw Error('unexpected')}});assert.equal(r.payload.state,'retrieved');
+});
+
+test('local inference adapter uses pinned endpoint and schema, never cloud credentials',async()=>{
+ const vars=['LIVE_LLM_ENABLED','LLM_BACKEND','LOCAL_LLM_URL','VERCEL'],saved=Object.fromEntries(vars.map(k=>[k,process.env[k]]));
+ process.env.LIVE_LLM_ENABLED='1';process.env.LLM_BACKEND='local';process.env.LOCAL_LLM_URL='http://127.0.0.1:8081';delete process.env.VERCEL;
+ try{
+  const hits=retrieve('crashloop',{caseId:'crashloop'});
+  const r=await callLocal({selected:cases[0],language:'de',hits},async(url,opts)=>{
+   assert.equal(url,'http://127.0.0.1:8081/v1/chat/completions');assert.equal(opts.headers.authorization,undefined);
+   const payload=JSON.parse(opts.body);assert.equal(payload.model,LOCAL_MODEL);assert.equal(payload.response_format.type,'json_schema');
+   return {ok:true,json:async()=>({model:LOCAL_MODEL,id:'test',choices:[{finish_reason:'stop',message:{content:JSON.stringify({summary:'Logs prüfen',steps:[{tool:'logs',explanation:'Logs prüfen',source_ids:[hits[0].id]}]})}}],usage:{prompt_tokens:120,completion_tokens:40}})};
+  });
+  assert.equal(r.telemetry.estimatedCostUsd,null);assert.equal(r.telemetry.provider,'llama.cpp / self-hosted');
+  process.env.LOCAL_LLM_URL='http://untrusted.invalid';await assert.rejects(callLocal({selected:cases[0],language:'de',hits}),/MODEL_DISABLED/);
+ }finally{for(const key of vars)if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];}
+});
+test('recorded inference evidence is labeled and validates against the pinned sources',()=>{
+ const r=JSON.parse(readFileSync(new URL('../public/ops/local-inference.json',import.meta.url),'utf8'));
+ assert.equal(r.state,'live');assert.equal(r.telemetry.model,LOCAL_MODEL);assert.ok(r.executedAt);assert.ok(r.modelSha256);assert.ok(r.telemetry.outputTokens>0);
+ const ids=new Set(r.sources.map(s=>s.id));for(const step of r.plan.steps)assert.ok(step.sourceIds.every(id=>ids.has(id)));
 });

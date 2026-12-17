@@ -1,0 +1,88 @@
+{
+  "executedAt": "2026-12-17T14:30:27.157Z",
+  "caseId": "crashloop",
+  "modelRevision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+  "modelSha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "runtime": "llama.cpp b13418, CPU",
+  "traceId": "f2274d8b-baf1-4ab7-b920-01d89c85a4f4",
+  "question": "Wie untersuche ich einen Pod mit CrashLoopBackOff und wiederholten Container-Restarts?",
+  "classification": "public",
+  "sources": [
+    {
+      "id": "lifecycle-016",
+      "title": "Pod Lifecycle",
+      "section": "How Pods handle problems with containers {#container-restarts}",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "text": "mentioned in the probes section. To investigate the root cause of a `CrashLoopBackOff` issue, a user can: 1. **Check logs**: Use `kubectl logs <name-of-pod>` to check the logs of the container. This is often the most direct way to diagnose the issue causing the crashes. 1. **Inspect events**: Use `kubectl describe pod <name-of-pod>` to see events for the Pod, which can provide hints about configuration or resource issues. 1. **Review configuration**: Ensure that the Pod configuration, including environment variables and mounted volumes, is correct and that all required external resources are available. 1. **Check resource limits**: Make sure that the container has enough CPU and memory allocated. Sometimes, increasing the resources in the Pod definition can resolve the issue. 1. **Debug application**: There might exist bugs or misconfigurations in the application code. Running this container image locally or in a development environment can help diagnose application specific issues.",
+      "topics": "pod status phase crashloopbackoff restart back-off waiting terminated failed",
+      "score": 16.71
+    },
+    {
+      "id": "lifecycle-015",
+      "title": "Pod Lifecycle",
+      "section": "How Pods handle problems with containers {#container-restarts}",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "text": "first one. In practice, a `CrashLoopBackOff` is a condition or event that might be seen as output from the `kubectl` command, while describing or listing Pods, when a container in the Pod fails to start properly and then continually tries and fails in a loop. In other words, when a container enters the crash loop, Kubernetes applies the exponential backoff delay mentioned in the Container restart policy. This mechanism prevents a faulty container from overwhelming the system with continuous failed start attempts. The `CrashLoopBackOff` can be caused by issues like the following: * Application errors that cause the container to exit. * Configuration errors, such as incorrect environment variables or missing configuration files. * Resource constraints, where the container might not have enough memory or CPU to start properly. * Health checks failing if the application doesn't start serving within the expected time. * Container liveness probes or startup probes returning a `Failure` result as mentioned in the probes section. To investigate the root cause of a `CrashLoopBackOff` issue, a user can: 1. **Check logs**: Use `kubectl logs <name-of-pod>`",
+      "topics": "pod status phase crashloopbackoff restart back-off waiting terminated failed",
+      "score": 16.66
+    },
+    {
+      "id": "lifecycle-014",
+      "title": "Pod Lifecycle",
+      "section": "How Pods handle problems with containers {#container-restarts}",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "text": "Kubernetes manages container failures within Pods using a `restartPolicy` defined in the Pod `spec`. This policy determines how Kubernetes reacts to containers exiting due to errors or other reasons, which falls in the following sequence: 1. **Initial crash**: Kubernetes attempts an immediate restart based on the Pod `restartPolicy`. 1. **Repeated crashes**: After the initial crash Kubernetes applies an exponential backoff delay for subsequent restarts, described in `restartPolicy`. This prevents rapid, repeated restart attempts from overloading the system. 1. **CrashLoopBackOff state**: This indicates that the backoff delay mechanism is currently in effect for a given container that is in a crash loop, failing and restarting repeatedly. 1. **Backoff reset**: If a container runs successfully for a certain duration (e.g., 10 minutes), Kubernetes resets the backoff delay, treating any new crash as the first one. In practice, a `CrashLoopBackOff` is a condition or event that might be seen as output from the `kubectl` command, while describing or",
+      "topics": "pod status phase crashloopbackoff restart back-off waiting terminated failed",
+      "score": 15.7
+    },
+    {
+      "id": "lifecycle-008",
+      "title": "Pod Lifecycle",
+      "section": "Pod phase",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "text": "spends waiting to be scheduled as well as the time spent downloading container images over the network. `Running` | The Pod has been bound to a node, and all of the containers have been created. At least one container is still running, or is in the process of starting or restarting. `Succeeded` | All containers in the Pod have terminated in success, and will not be restarted. `Failed` | All containers in the Pod have terminated, and at least one container has terminated in failure. That is, the container either exited with non-zero status or was terminated by the system, and is not set for automatic restarting. `Unknown` | For some reason the state of the Pod could not be obtained. This phase typically occurs due to an error in communicating with the node where the Pod should be running. When a pod is failing to start repeatedly, `CrashLoopBackOff` may appear in the `Status` field of some kubectl commands. Similarly, when a pod is being deleted, `Terminating` may appear in the `Status` field of some kubectl commands. Make sure",
+      "topics": "pod status phase crashloopbackoff restart back-off waiting terminated failed",
+      "score": 9.67
+    }
+  ],
+  "revision": "d98f6e666d53d38bdc17a7b6453db18933d8bda9",
+  "retrievalMs": 8.95,
+  "state": "live",
+  "plan": {
+    "summary": "Um einen Pod mit CrashLoopBackOff und wiederholten Container-Restarts zu untersuchen, folgen Sie diesen Schritten:",
+    "steps": [
+      {
+        "tool": "logs",
+        "explanation": "Lese die Logs des Containers aus dem Pod. Dies ist oft der direkteste Weg zur Diagnose des Problems, das die Crashes verursacht.",
+        "sourceIds": [
+          "lifecycle-016"
+        ],
+        "command": "kubectl logs <pod> -n <namespace> --previous"
+      },
+      {
+        "tool": "events",
+        "explanation": "Inspeze die Events für den Pod, um Hinweise zu Konfigurations- oder Ressourcen-Problemstellungen zu erkennen.",
+        "sourceIds": [
+          "lifecycle-016"
+        ],
+        "command": "kubectl get events -n <namespace> --sort-by=.lastTimestamp"
+      }
+    ]
+  },
+  "telemetry": {
+    "provider": "llama.cpp / self-hosted",
+    "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+    "generationId": "chatcmpl-KEBvZVj3qSmRrVvRnfEjJrRJitCY614W",
+    "inputTokens": 876,
+    "outputTokens": 169,
+    "latencyMs": 13187,
+    "estimatedCostUsd": null,
+    "costBasis": "local_compute_not_metered"
+  },
+  "approval": "required",
+  "execution": "not_executed"
+}

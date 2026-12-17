@@ -123,3 +123,24 @@ tests/                Automatisierte Fach- und HTTP-Tests
 Das Projekt orientiert sich an öffentlich beschriebenen Anforderungen aus Applied AI, Cloud Operations und LLMOps: RAG, agentische Tool-Orchestrierung mit kontrollierter Freigabe, Gateway-Governance, Kostenkontrolle, Evaluierung, Container, Kubernetes und CI/CD. Es handelt sich nicht um ein Produkt oder Kundenprojekt eines bestimmten Arbeitgebers.
 
 Weiterführende technische Quellen: [Kubernetes](https://kubernetes.io/docs/), [Vercel AI Gateway](https://vercel.com/docs/ai-gateway), [kind](https://kind.sigs.k8s.io/), [GitHub Actions](https://docs.github.com/actions).
+
+## Eigenbetrieb: reales lokales Sprachmodell
+
+Neben dem öffentlichen Gateway-Pfad unterstützt das Projekt eine vollständig lokale CPU-Inferenz über llama.cpp. Das Modell **Qwen2.5-1.5B-Instruct GGUF (Q4_K_M)** ist frei verfügbar (Apache-2.0). Das Modellabbild wird von einer fixierten Hugging-Face-Revision geladen und per SHA-256 geprüft. Die Binärdistribution von llama.cpp ist auf Release b13418 und SHA-256 fixiert. Keine Schlüssel und keine API-Kosten, jedoch Ressourcenbedarf für CPU, Speicher und Modellgewichte. Die Gewichte sind nicht Teil dieses Git-Repositories.
+
+```bash
+docker build -f Dockerfile.model -t ops-model:ci .
+kind load docker-image ops-model:ci --name ops-evidence-ci
+kubectl apply -f deploy/local-model.yaml
+kubectl -n ops-evidence rollout status deployment/llama-server --timeout=240s
+kubectl -n ops-evidence set env deployment/ops-evidence \
+  LIVE_LLM_ENABLED=1 LLM_BACKEND=local \
+  LOCAL_LLM_URL=http://llama-server.ops-evidence.svc.cluster.local:8080
+kubectl -n ops-evidence rollout status deployment/ops-evidence
+```
+
+Der lokale Backend-Pfad nutzt die OpenAI-kompatible llama.cpp-Schnittstelle mit JSON-Schema-basierter strukturierter Ausgabe und prüft die erlaubten Tool- und Quellen-IDs erneut. Der zweite Workflow baut das echte Modell-Image, installiert es neben dem Anwendungsdienst in einem temporären Kubernetes-Cluster und prüft die Inferenz über den Anwendungsservice. Der Modell-Service bleibt intern; es wird kein öffentlicher Modellport angelegt. Eine solche Referenzumgebung ersetzt keinen dauerhaft betriebenen, abgesicherten und überwachten Produktionscluster.
+
+- [Qwen2.5-1.5B-Instruct-GGUF, fixierte Revision](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9)
+- [llama.cpp b13418](https://github.com/ggml-org/llama.cpp/releases/tag/b13418)
+- [Aufgezeichnete reale Inferenz](public/ops/local-inference.json): tatsächliche lokale Modellantwort mit Zeitstempel, Modellrevision, SHA-256, Tokenzahlen und Trace-ID; ausdrücklich keine neue Live-Anfrage. Die Demo zeigt diese Aufzeichnung separat und kennzeichnet sie eindeutig. Das kleine Modell kann sprachlich und inhaltlich schwächer als ein größeres Cloudmodell sein.

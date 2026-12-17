@@ -1,0 +1,60 @@
+name: Self-hosted LLM · Kubernetes Integration
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile.model'
+      - 'deploy/local-model.yaml'
+      - 'lib/engine.mjs'
+      - '.github/workflows/model-kubernetes.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ops-evidence:ci .
+      - name: Build pinned CPU inference image with verified weights
+        run: docker build -f Dockerfile.model -t ops-model:ci .
+      - uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: ops-model-ci
+      - name: Deploy actual application and model workloads
+        run: |
+          kind load docker-image ops-evidence:ci ops-model:ci --name ops-model-ci
+          kubectl apply -f deploy/kubernetes.yaml
+          kubectl apply -f deploy/local-model.yaml
+          kubectl -n ops-evidence rollout status deployment/llama-server --timeout=240s
+          kubectl -n ops-evidence set env deployment/ops-evidence LIVE_LLM_ENABLED=1 LLM_BACKEND=local LOCAL_LLM_URL=http://llama-server.ops-evidence.svc.cluster.local:8080
+          kubectl -n ops-evidence rollout status deployment/ops-evidence --timeout=120s
+      - name: Execute actual LLM inference across Kubernetes Services
+        run: |
+          mkdir -p reports
+          kubectl -n ops-evidence port-forward svc/ops-evidence 18080:80 > /tmp/portforward-model.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in {1..30}; do curl -fsS http://localhost:18080/api/health && break; sleep 1; done
+          curl -fsS --max-time 150 -H 'Content-Type: application/json' -X POST http://localhost:18080/api/analyze -d '{"mode":"live","classification":"public","language":"de","caseId":"crashloop"}' > reports/live-inference.json
+          python - <<'PY'
+          import json
+          r=json.load(open('reports/live-inference.json'))
+          print(json.dumps({k:v for k,v in r.items() if k != 'sources'},ensure_ascii=False))
+          assert r['state']=='live',r.get('code')
+          assert r['telemetry']['provider']=='llama.cpp / self-hosted'
+          assert r['plan']['steps']
+          assert r['telemetry']['outputTokens'] > 0
+          PY
+      - name: Capture actual Pod and Service evidence
+        if: always()
+        run: |
+          mkdir -p reports
+          kubectl -n ops-evidence get pods,svc -o wide > reports/cluster.txt || true
+          kubectl -n ops-evidence logs deployment/llama-server --tail=100 > reports/llama-server.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-llm-kubernetes-evidence
+          path: reports

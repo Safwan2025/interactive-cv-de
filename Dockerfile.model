@@ -1,0 +1,17 @@
+# Reproducible CPU-only inference container; weights are downloaded from the pinned public revision.
+FROM debian:trixie-slim AS fetch
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+WORKDIR /work
+RUN curl -fsSL --retry 3 https://github.com/ggml-org/llama.cpp/releases/download/b13418/llama-b13418-bin-ubuntu-x64.tar.gz -o llama.tar.gz \
+ && echo 'acc02513631850b59f377104d043a054681a10d73a111e5933c52745c90a0f39  llama.tar.gz' | sha256sum -c - \
+ && tar -xzf llama.tar.gz
+RUN curl -fsSL --retry 3 https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf -o qwen.gguf \
+ && echo '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  qwen.gguf' | sha256sum -c -
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=fetch /work/llama-b13418 /opt/llama
+COPY --from=fetch /work/qwen.gguf /opt/model/qwen.gguf
+ENV LD_LIBRARY_PATH=/opt/llama
+USER 10001
+EXPOSE 8080
+ENTRYPOINT ["/opt/llama/llama-server", "-m", "/opt/model/qwen.gguf", "--host", "0.0.0.0", "--port", "8080", "--alias", "Qwen2.5-1.5B-Instruct-Q4_K_M", "-c", "4096", "-t", "4", "-np", "1", "--n-gpu-layers", "0"]

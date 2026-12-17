@@ -1,0 +1,90 @@
+{
+  "executedAt": "2026-12-17T14:30:38.955Z",
+  "caseId": "readiness",
+  "modelRevision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+  "modelSha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "runtime": "llama.cpp b13418, CPU",
+  "traceId": "bf556b50-5bf8-449c-a3e8-67f0a4d07f92",
+  "question": "Was bedeutet ein fehlgeschlagener Readiness-Probe und wie prüfe ich den Dienst?",
+  "classification": "public",
+  "sources": [
+    {
+      "id": "probes-013",
+      "title": "Liveness, Readiness and Startup Probes",
+      "section": "Define a gRPC liveness probe",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+      "text": "If your application implements the gRPC Health Checking Protocol, this example shows how to configure Kubernetes to use it for application liveness checks. Similarly you can configure readiness and startup probes. Here is an example manifest: To try the gRPC liveness check, create a Pod using the command below. In the example below, the etcd pod is configured to use gRPC liveness probe. ```shell kubectl apply -f https://k8s.io/examples/pods/probe/grpc-liveness.yaml ``` After 15 seconds, view Pod events to verify that the liveness check has not failed: ```shell kubectl describe pod etcd-with-grpc ``` When using a gRPC probe, there are some technical details to be aware of: - The probes run against the pod IP address or its hostname. Be sure to configure your gRPC endpoint to listen on the Pod's IP address. - The probes connect over plaintext by default. See Use TLS with gRPC probes for how to enable TLS. - There are no error codes",
+      "topics": "probe readiness liveness startup health http restart unavailable",
+      "score": 16.18
+    },
+    {
+      "id": "probes-011",
+      "title": "Liveness, Readiness and Startup Probes",
+      "section": "Define a TCP liveness probe",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+      "text": "A third type of liveness probe uses a TCP socket. With this configuration, the kubelet will attempt to open a socket to your container on the specified port. If it can establish a connection, the container is considered healthy, if it can't it is considered a failure. As you can see, configuration for a TCP check is quite similar to an HTTP check. This example uses both readiness and liveness probes. The kubelet will run the first liveness probe 15 seconds after the container starts. This will attempt to connect to the `goproxy` container on port 8080. If the liveness probe fails, the container will be restarted. The kubelet will continue to run this check every 10 seconds. In addition to the liveness probe, this configuration includes a readiness probe. The kubelet will run the first readiness probe 15 seconds after the container starts. Similar to the liveness probe, this will attempt to connect to",
+      "topics": "probe readiness liveness startup health http restart unavailable",
+      "score": 14.97
+    },
+    {
+      "id": "probes-010",
+      "title": "Liveness, Readiness and Startup Probes",
+      "section": "Use HTTP/2 cleartext (h2c) with HTTP probes {#use-h2c-with-http-probes}",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+      "text": "the kubelet, for example on a node that runs a kubelet older than v1.38, the kubelet ignores the `protocol` field and probes over HTTP/1.1. A container that serves its health endpoint only over h2c then fails the probe. Before you set `protocol: HTTP2`, make sure that every node that can run the Pod has the feature gate enabled. To see how many HTTP probes on a node use each protocol, check the `kubelet_active_probes` metric, labeled by `protocol`, that the `kubelet` exposes at `/metrics/probes`. The `protocol` label shows the protocol that the kubelet uses: a probe with `protocol: HTTP2` is counted as `HTTP1` if the feature gate is disabled on that kubelet. For the stability level of this metric, see Kubernetes Metrics Reference.",
+      "topics": "probe readiness liveness startup health http restart unavailable",
+      "score": 12.2
+    },
+    {
+      "id": "probes-012",
+      "title": "Liveness, Readiness and Startup Probes",
+      "section": "Define a TCP liveness probe",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "source": "https://raw.githubusercontent.com/kubernetes/website/d98f6e666d53d38bdc17a7b6453db18933d8bda9/content/en/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+      "text": "kubelet will run the first readiness probe 15 seconds after the container starts. Similar to the liveness probe, this will attempt to connect to the `goproxy` container on port 8080. If the probe succeeds, the Pod will be marked as ready and will receive traffic from services. If the readiness probe fails, the pod will be marked unready and will not receive traffic from any services. To try the TCP liveness check, create a Pod: ```shell kubectl apply -f https://k8s.io/examples/pods/probe/tcp-liveness-readiness.yaml ``` After 15 seconds, view Pod events to verify that liveness probes: ```shell kubectl describe pod goproxy ```",
+      "topics": "probe readiness liveness startup health http restart unavailable",
+      "score": 11.46
+    }
+  ],
+  "revision": "d98f6e666d53d38bdc17a7b6453db18933d8bda9",
+  "retrievalMs": 16.86,
+  "state": "live",
+  "plan": {
+    "summary": "Ein fehlgeschlagener Readiness-Probe bedeutet, dass der Dienst nicht in der Lage ist, sich als ",
+    "steps": [
+      {
+        "tool": "describe",
+        "explanation": "Um den Dienst zu prüfen, verwende die Befehle `kubectl describe pod <Podname>` und `kubectl describe service <ServiceName>`.",
+        "sourceIds": [
+          "probes-013",
+          "probes-011"
+        ],
+        "command": "kubectl describe pod <pod> -n <namespace>"
+      },
+      {
+        "tool": "logs",
+        "explanation": "Prüfe die Logs des Dienstes, um mögliche Fehler oder Warnungen zu identifizieren.",
+        "sourceIds": [
+          "probes-013",
+          "probes-010"
+        ],
+        "command": "kubectl logs <pod> -n <namespace> --previous"
+      }
+    ]
+  },
+  "telemetry": {
+    "provider": "llama.cpp / self-hosted",
+    "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+    "generationId": "chatcmpl-bhKBpCvPDMagXLHbOasaS4fGytQwpfoN",
+    "inputTokens": 812,
+    "outputTokens": 159,
+    "latencyMs": 11780,
+    "estimatedCostUsd": null,
+    "costBasis": "local_compute_not_metered"
+  },
+  "approval": "required",
+  "execution": "not_executed"
+}
