@@ -45,17 +45,18 @@ Die Segmentierung ist über `python knowledge/ingest.py` reproduzierbar. Die Anw
 
 ### Modellintegration und Sicherheit
 
-Der Live-Pfad nutzt die OpenAI-kompatible Vercel AI Gateway API mit `openai/gpt-4o-mini`. Authentifizierung über projektgebundenes OIDC auf Vercel; optional lokal über `AI_GATEWAY_API_KEY`. Es gibt keine Schlüssel im Repository oder im Browser. Das Modell verarbeitet maximal 520 Ausgabe-Tokens, liefert strukturierte JSON-Daten und darf ausschließlich bekannte Quellen-IDs und freigegebene, lesende Tool-IDs auswählen. Befehle werden aus einem lokalen Katalog nachgeschlagen, nicht frei vom Modell erzeugt oder ausgeführt.
+Der Live-Pfad nutzt die OpenAI-kompatible Vercel AI Gateway API mit `openai/gpt-4o-mini`. Authentifizierung über projektgebundenes OIDC und den offiziellen Vercel-Adapter aus dem Request-Kontext; optional lokal über `AI_GATEWAY_API_KEY`. Es gibt keine Schlüssel im Repository oder im Browser. Das Modell verarbeitet maximal 520 Ausgabe-Tokens, liefert strukturierte JSON-Daten und darf ausschließlich bekannte Quellen-IDs und freigegebene, lesende Tool-IDs auswählen. Befehle werden aus einem lokalen Katalog nachgeschlagen, nicht frei vom Modell erzeugt oder ausgeführt.
 
-Öffentliches Hosting akzeptiert für Modellaufrufe ausschließlich vordefinierte Dokumentationsfälle. Freitext ist nur für Retrieval vorgesehen. Der Modellpfad ist standardmäßig deaktiviert und muss explizit aktiviert werden. Die projektbezogene Gateway-Budgetgrenze ist ein **Soft Cap**, nicht garantiert hart; die Anwendung enthält eine zusätzliche prozesslokale Anfragedrosselung. Tokenkosten sind Schätzungen anhand der veröffentlichten Modellpreise, keine Abrechnungsdaten. Ausfälle oder ungültige Antworten führen sichtbar zur echten Dokumentensuche zurück, niemals zu simulierten Modellantworten.
+Öffentliches Hosting akzeptiert für Modellaufrufe ausschließlich vordefinierte Dokumentationsfälle. Freitext ist nur für Retrieval vorgesehen. Der Modellpfad ist standardmäßig deaktiviert und muss explizit aktiviert werden. Die projektbezogene, nicht automatisch erneuerte Gateway-Budgetgrenze ist ein **Soft Cap**, nicht garantiert hart; die Anwendung enthält eine zusätzliche prozesslokale Anfragedrosselung. Tokenkosten sind Schätzungen anhand der veröffentlichten Modellpreise, keine Abrechnungsdaten. Ausfälle oder ungültige Antworten führen sichtbar zur echten Dokumentensuche zurück, niemals zu simulierten Modellantworten.
 
 Die Oberfläche enthält keine produktiven Cluster-Zugänge. Freigabe ist eine lokale Sitzungshandlung zur manuellen Prüfung; die Anwendung führt keine Clusterbefehle aus. Quellen-ID-Validierung garantiert nicht automatisch semantische Korrektheit. Jede Empfehlung muss durch Fachpersonal bewertet werden.
 
 ## Lokal starten
 
-Voraussetzungen: Node.js 22 oder neuer. Keine npm-Laufzeitabhängigkeiten.
+Voraussetzungen: Node.js 22 oder neuer. Die einzige direkte Laufzeitabhängigkeit ist der offizielle Vercel-OIDC-Adapter; der Lockfile fixiert die Versionen.
 
 ```bash
+npm ci --ignore-scripts
 npm run build
 npm test
 npm run eval
