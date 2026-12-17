@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ops-evidence
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-evidence
+  namespace: ops-evidence
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: ops-evidence}
+  template:
+    metadata:
+      labels: {app: ops-evidence}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: ops-evidence:ci
+          imagePullPolicy: Never
+          ports: [{name: http, containerPort: 8000}]
+          env:
+            - {name: LIVE_LLM_ENABLED, value: "0"}
+          resources:
+            requests: {cpu: "50m", memory: "64Mi"}
+            limits: {cpu: "500m", memory: "256Mi"}
+          readinessProbe:
+            httpGet: {path: /api/health, port: http}
+            initialDelaySeconds: 2
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: {path: /api/health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ops-evidence
+  namespace: ops-evidence
+spec:
+  selector: {app: ops-evidence}
+  ports: [{name: http, port: 80, targetPort: http}]

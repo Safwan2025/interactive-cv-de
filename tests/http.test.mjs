@@ -1,0 +1,10 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+const base='http://127.0.0.1:18765';
+let processChild;
+before(async()=>{processChild=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:'18765',LIVE_LLM_ENABLED:'0'},stdio:'ignore'});for(let i=0;i<50;i++){try{if((await fetch(base+'/api/health')).ok)return;}catch{}await new Promise(r=>setTimeout(r,80));}throw Error('Server did not start');});
+after(()=>processChild?.kill());
+test('CV and demo HTML serve over actual HTTP',async()=>{for(const [path,needle] of [['/','Safwan Kher Allah'],['/ops/','OpsEvidence'],['/ops/styles.css','--nav']]){const r=await fetch(base+path);assert.equal(r.status,200);assert.match(await r.text(),new RegExp(needle));}});
+test('health and real corpus evaluation over HTTP',async()=>{const h=await (await fetch(base+'/api/health')).json();assert.equal(h.documents,6);assert.equal(h.inference,'disabled');const e=await (await fetch(base+'/api/evaluate')).json();assert.equal(e.passed,true);});
+test('API protects data classifications and invalid inputs',async()=>{const send=body=>fetch(base+'/api/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.equal((await send({classification:'restricted',language:'de',mode:'live',caseId:'crashloop'})).status,403);const r=await send({classification:'public',language:'de',mode:'live',caseId:'crashloop'});assert.equal(r.status,200);assert.equal((await r.json()).state,'retrieved_only');assert.equal((await send({classification:'public',language:'de',mode:'live',caseId:'nope'})).status,400);});

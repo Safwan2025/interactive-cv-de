@@ -1,0 +1,15 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+const root=new URL('../',import.meta.url);
+let html=readFileSync(new URL('cv-base.html',root),'utf8');
+const replace=(a,b)=>{if(!html.includes(a))throw Error('Missing template: '+a);html=html.replace(a,b);};
+replace('<a href="#role-fit" data-i="navRoles">Einstieg</a>','<a href="#role-fit" data-i="navRoles">Einstieg</a><a href="/ops/" data-i="navAI">AI-Portfolio ↗</a>');
+replace('<a class="primary" href="#projekte" data-i="seeProjects">Projekte ansehen →</a>','<a class="primary" href="/ops/" data-i="seeAI">Live AI-Portfolio öffnen →</a><a class="secondary" href="#projekte" data-i="seeProjects">Projekte ansehen →</a>');
+replace("navRoles:'Einstieg',","navRoles:'Einstieg',navAI:'AI-Portfolio ↗',");
+replace("navRoles:'Career entry',","navRoles:'Career entry',navAI:'AI portfolio ↗',");
+replace("seeProjects:'Projekte ansehen →',","seeProjects:'Projekte ansehen →',seeAI:'Live AI-Portfolio öffnen →',");
+replace("seeProjects:'Explore projects →',","seeProjects:'Explore projects →',seeAI:'Open live AI portfolio →',");
+replace("navAI:'AI-Portfolio ↗',","navAI:'AI-Portfolio ↗',labTitle:'OpsEvidence · Applied AI Operations',labDesc:'Ein technisches Referenzprojekt mit echter Kubernetes-Dokumentation, RAG, Live-LLM-Integration, Governance und überprüfbarer CI/CD-Pipeline.',labBtn:'Interaktive Demos öffnen →',labRepo:'Quellcode & Architektur ↗',");
+replace("navAI:'AI portfolio ↗',","navAI:'AI portfolio ↗',labTitle:'OpsEvidence · Applied AI Operations',labDesc:'An engineering reference project with real Kubernetes documentation, RAG, live LLM integration, governance and a verifiable CI/CD pipeline.',labBtn:'Open interactive demos →',labRepo:'Source code & architecture ↗',");
+replace('<section class="section" id="role-fit">','<section class="section" id="applied-ai"><div class="section-head"><div><h2 data-i="labTitle">OpsEvidence · Applied AI Operations</h2><p data-i="labDesc">Ein technisches Referenzprojekt mit echter Kubernetes-Dokumentation, RAG, Live-LLM-Integration, Governance und überprüfbarer CI/CD-Pipeline.</p></div></div><div style="background:#132740;border-radius:20px;padding:24px;color:white;display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div style="font-size:clamp(1.05rem,2vw,1.35rem);font-weight:750;line-height:1.55">Incident Triage · Knowledge Retrieval<br><span style="color:#9fc3ff;font-size:.88rem">AI Governance · Release Gates · Kubernetes</span></div><div class="links"><a class="primary" href="/ops/" data-i="labBtn">Interaktive Demos öffnen →</a><a style="color:#e2edff" href="https://github.com/Safwan2025/interactive-cv-de" target="_blank" rel="noopener" data-i="labRepo">Quellcode &amp; Architektur ↗</a></div></div></section><section class="section" id="role-fit">');
+mkdirSync(new URL('public/',root),{recursive:true});writeFileSync(new URL('public/index.html',root),html);writeFileSync(new URL('index.html',root),html);
+console.log('CV erfolgreich erstellt.');

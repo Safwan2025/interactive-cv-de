@@ -1,0 +1,11 @@
+{
+  "revision":"d98f6e666d53d38bdc17a7b6453db18933d8bda9",
+  "sources":[
+    {"id":"pods","path":"tasks/debug/debug-application/debug-pods","title":"Debug Pods","topics":"pod crashloopbackoff imagepullbackoff pending restart logs scheduling container"},
+    {"id":"services","path":"tasks/debug/debug-application/debug-service","title":"Debug Services","topics":"service dns endpoints network connection clusterip selector port timeout"},
+    {"id":"probes","path":"tasks/configure-pod-container/configure-liveness-readiness-startup-probes","title":"Liveness, Readiness and Startup Probes","topics":"probe readiness liveness startup health http restart unavailable"},
+    {"id":"resources","path":"concepts/configuration/manage-resources-containers","title":"Resource Management for Pods and Containers","topics":"memory oomkilled cpu resource requests limits eviction quota scheduling"},
+    {"id":"deployments","path":"concepts/workloads/controllers/deployment","title":"Deployments","topics":"deployment rollout rollback replicaset progress unavailable revision"},
+    {"id":"lifecycle","path":"concepts/workloads/pods/pod-lifecycle","title":"Pod Lifecycle","topics":"pod status phase crashloopbackoff restart back-off waiting terminated failed"}
+  ]
+}

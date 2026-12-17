@@ -1,0 +1,72 @@
+name: Engineering · Tests & Kubernetes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build
+      - run: git diff --exit-code -- index.html public/index.html
+      - run: npm test
+      - run: npm run eval
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-evaluation
+          path: reports/retrieval-evaluation.json
+  kubernetes:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unprivileged container
+        run: docker build -t ops-evidence:ci .
+      - uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: ops-evidence-ci
+      - name: Deploy to real ephemeral Kubernetes cluster
+        run: |
+          kind load docker-image ops-evidence:ci --name ops-evidence-ci
+          kubectl apply -f deploy/kubernetes.yaml
+          kubectl -n ops-evidence rollout status deployment/ops-evidence --timeout=120s
+          kubectl -n ops-evidence get pods -o wide
+      - name: Test live Service and retrieval release gate
+        run: |
+          kubectl -n ops-evidence port-forward svc/ops-evidence 18080:80 > /tmp/portforward.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in {1..25}; do curl -fsS http://localhost:18080/api/health > /tmp/health.json && break; sleep 1; done
+          cat /tmp/health.json
+          curl -fsS http://localhost:18080/api/evaluate > /tmp/k8s-eval.json
+          python -c "import json; assert json.load(open('/tmp/k8s-eval.json'))['passed']"
+          curl -fsS http://localhost:18080/ops/ | grep -q OpsEvidence
+      - name: Verify genuine failing readiness probe is not routable
+        run: |
+          kubectl apply -f deploy/failure-probe.yaml
+          kubectl -n ops-evidence wait --for=jsonpath='{.status.phase}'=Running pod/readiness-failure --timeout=90s
+          if kubectl -n ops-evidence wait --for=condition=Ready pod/readiness-failure --timeout=20s; then
+            echo 'Unexpectedly ready'; exit 1
+          fi
+          kubectl -n ops-evidence describe pod/readiness-failure | tee /tmp/probe-failure.txt
+          grep -q 'Readiness probe failed' /tmp/probe-failure.txt
+      - name: Capture actual cluster evidence
+        if: always()
+        run: |
+          mkdir -p reports
+          kubectl -n ops-evidence get pods -o wide > reports/pods.txt || true
+          kubectl -n ops-evidence get events --sort-by=.lastTimestamp > reports/events.txt || true
+          cp /tmp/probe-failure.txt /tmp/health.json /tmp/k8s-eval.json reports/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kubernetes-execution-evidence
+          path: reports
