@@ -2,6 +2,8 @@
 
 **Safwan Kher Allah · Engineering-Portfolio · Dortmund**
 
+> Portfolio Hub & interaktiver CV → **[https://safwan2025.github.io/full-stack-product-engineering-portfolio/ai/cv/](https://safwan2025.github.io/full-stack-product-engineering-portfolio/ai/cv/)**
+
 OpsEvidence ist ein eigenständiges technisches Referenzprojekt. Es verbindet einen zweisprachigen interaktiven Lebenslauf mit einer vollständigen, nachvollziehbaren Anwendung für KI-gestützte Kubernetes-Diagnose. Das Ziel: aus einem dokumentierten Fehlerbild einen belegten, überprüfbaren und sicheren Diagnoseplan ableiten — ohne unkontrollierte Änderungen am Zielsystem.
 
 [Interaktiver Lebenslauf](https://interactive-cv-de.vercel.app/) · [OpsEvidence Live-Demo](https://interactive-cv-de.vercel.app/ops/) · [CI/CD-Ausführungen](https://github.com/Safwan2025/interactive-cv-de/actions)
