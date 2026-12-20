@@ -4,6 +4,10 @@
 
 > Portfolio Hub & interaktiver CV → **[https://safwan2025.github.io/full-stack-product-engineering-portfolio/ai/cv/](https://safwan2025.github.io/full-stack-product-engineering-portfolio/ai/cv/)**
 
+Weitere Projektarbeit im Lebenslauf · [MASAR Tutor](https://tutor.masar-next.de) · [Testergebnisse](https://masar-tutor-api.vercel.app/public/evaluation)
+
+Ich habe eine Lernplattform für Arabisch und Englisch entwickelt. Sie verlinkt Antworten mit dem passenden Abschnitt der Lektion. Lehrkräfte prüfen Quizfragen vor der Veröffentlichung. Die hybride Suche erreichte bei 300 Kursfragen einen Recall@5 von 98,3 %.
+
 OpsEvidence ist ein eigenständiges technisches Referenzprojekt. Es verbindet einen zweisprachigen interaktiven Lebenslauf mit einer vollständigen, nachvollziehbaren Anwendung für KI-gestützte Kubernetes-Diagnose. Das Ziel: aus einem dokumentierten Fehlerbild einen belegten, überprüfbaren und sicheren Diagnoseplan ableiten — ohne unkontrollierte Änderungen am Zielsystem.
 
 [Interaktiver Lebenslauf](https://interactive-cv-de.vercel.app/) · [OpsEvidence Live-Demo](https://interactive-cv-de.vercel.app/ops/) · [CI/CD-Ausführungen](https://github.com/Safwan2025/interactive-cv-de/actions)
